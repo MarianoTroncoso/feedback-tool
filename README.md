@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Feedback Tool
+
+A stateless web app for requesting peer feedback. Create a custom questionnaire, get a shareable link, and receive answers via email — no accounts, no database.
+
+## How it works
+
+1. Enter your name and email, customize your questions
+2. Receive a verification code via email
+3. Enter the code to generate a shareable link (also emailed to you)
+4. Share the link with teammates via Slack/Teams
+5. Teammates open the link, fill in their name and answers, and submit
+6. You receive the formatted feedback via email
+
+All questionnaire data is encoded directly in the URL (JSON → deflate → base64url), so there's no database or server-side storage.
+
+## Tech Stack
+
+- **Next.js 15** (App Router) + TypeScript
+- **Tailwind CSS** for styling
+- **Resend** + `@react-email/components` for email delivery
+- **pako** for deflate compression
+- **zod** for input validation
+- **vitest** for testing
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 20+
+- A [Resend](https://resend.com) API key (free tier: 100 emails/day)
+
+### Setup
+
+```bash
+npm install
+cp .env.example .env.local
+```
+
+Edit `.env.local` and add your values:
+
+```
+RESEND_API_KEY=re_your_key_here
+BASE_URL=http://localhost:3000
+```
+
+### Development
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx vitest
+```
 
-## Learn More
+39 tests covering codec, validation, verification, and rate limiting.
 
-To learn more about Next.js, take a look at the following resources:
+## Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+├── app/
+│   ├── page.tsx                    # Homepage: create questionnaire
+│   ├── verify/page.tsx             # Enter verification code
+│   ├── success/page.tsx            # Link ready + copy button
+│   ├── feedback/[data]/page.tsx    # Teammate fills out questionnaire
+│   ├── thank-you/page.tsx          # Confirmation after submit
+│   └── api/
+│       ├── send-code/route.ts      # Send verification email
+│       ├── verify-code/route.ts    # Verify code, generate link
+│       └── submit-feedback/route.ts # Submit answers, send email
+├── lib/
+│   ├── types.ts                    # Shared types
+│   ├── codec.ts                    # URL encode/decode
+│   ├── validation.ts               # Zod schemas
+│   ├── verification.ts             # In-memory verification store
+│   ├── rate-limit.ts               # Fixed-window rate limiter
+│   ├── resend.ts                   # Lazy Resend client
+│   └── constants.ts                # Limits, default questions
+├── emails/                         # react-email templates
+├── components/                     # UI components
+└── __tests__/                      # Unit tests
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
+Deploy to [Vercel](https://vercel.com):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Push to a GitHub repo
+2. Import in Vercel
+3. Add environment variables (`RESEND_API_KEY`, `BASE_URL`)
+4. Deploy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `BASE_URL` to your production URL (e.g. `https://feedback-tool.vercel.app`).
